@@ -34,6 +34,10 @@ import queue
 import threading
 
 from get_logger import get_logger
+
+# cbor2.CBORDecodeEOF exists in cbor2 5.6+. Older cbor2 only raises EOFError.
+_CBOR_END = (EOFError, getattr(cbor2, "CBORDecodeEOF", EOFError))
+
 # Give time for the express.js server to boot
 print('Sleeping for 30 seconds before starting stream service...')
 time.sleep(30)
@@ -130,8 +134,11 @@ class LatestRawFileHandler(FileSystemEventHandler):
                 # Update last read position
                 self.last_pos = self.latest_file_obj.tell()
 
-            except EOFError:
-                # No more CBOR objects to read
+            # The active RAW segment can end in a partially written CBOR item.
+            # cbor2 reports that as CBORDecodeEOF (not Python's EOFError); both
+            # mean there is no more complete data available yet.
+            except _CBOR_END:
+                # No more complete CBOR objects to read. Do not log this.
                 break
             except Exception as e:
                 logger.error(f"Error decoding CBOR: {e}")

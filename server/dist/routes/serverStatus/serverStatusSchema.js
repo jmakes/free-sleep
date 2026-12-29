@@ -7,6 +7,8 @@ const StatusSchema = z.enum([
     'restarting',
     'retrying',
     'started',
+    'unavailable',
+    'warning',
 ]);
 export const StatusInfoSchema = z.object({
     name: z.string(),

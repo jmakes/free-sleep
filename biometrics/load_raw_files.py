@@ -14,6 +14,9 @@ from get_logger import get_logger
 
 logger = get_logger()
 
+# cbor2.CBORDecodeEOF exists in cbor2 5.6+. Older cbor2 only raises EOFError.
+_CBOR_END = (EOFError, getattr(cbor2, "CBORDecodeEOF", EOFError))
+
 
 def get_current_files(folder_path: str):
     return [
@@ -105,7 +108,10 @@ def _decode_cbor_file(file_path: str, data: dict, start_time, end_time, side: Si
                 ).strftime("%Y-%m-%d %H:%M:%S")
                 data[decoded_data['type']].append(decoded_data)
 
-            except EOFError:
+            # The active RAW segment can end in a partially written CBOR item.
+            # cbor2 reports that as CBORDecodeEOF (not Python's EOFError); both
+            # mean there is no more complete data available in this snapshot.
+            except _CBOR_END:
                 break
             except Exception as error:
                 logger.error(error)
