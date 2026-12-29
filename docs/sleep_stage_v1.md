@@ -1,6 +1,6 @@
 # Sleep stage heuristic (`stage_v1`) and sleep score v1
 
-Left-side-first path for Free Sleep. These are **heuristics**, not medical devices and not Eight Sleep / Garmin ground truth. After the Pod upgrade there is no Eight Sleep stage data to copy — validate the **sleep score** later against Garmin watches on the left side where capacitance calibration is good.
+Left-side-first path for Free Sleep. These are **heuristics**, not medical devices and not Eight Sleep / Garmin ground truth. After the Pod upgrade there is no Eight Sleep stage data to copy — validate the **sleep score** later against a watch on the left side where capacitance calibration is good.
 
 Auto presence calibration is **not** required for staging. Keep auto-cal UI on **Side settings only** (not Features).
 

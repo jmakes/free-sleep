@@ -116,7 +116,7 @@ treat that as "can't tell", not as "OK".
 
 ```json
 {
-  "id": "d07caf20-4f6a-4a9b-be8e-012989b0a65f",
+  "id": "00000000-0000-4000-8000-000000000000",
   "timeZone": "America/Los_Angeles",
   "temperatureFormat": "fahrenheit",
   "rebootDaily": true,

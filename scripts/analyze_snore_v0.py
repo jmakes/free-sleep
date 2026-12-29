@@ -13,12 +13,12 @@ Examples:
   python3 scripts/analyze_snore_v0.py \\
     --raw-dir /persistent \\
     --pod-api http://127.0.0.1:3000 \\
-    --night-ids 180,182 \\
-    --out /tmp/snore_v0_last_night.json
+    --night-ids 1,2 \\
+    --out /tmp/snore_v0.json
 
   # Persist to local/Pod DB after scoring:
   python3 scripts/analyze_snore_v0.py --raw-dir /persistent --side right \\
-    --start 2026-09-29T04:47:00Z --end 2026-09-29T13:16:00Z --persist
+    --start 2026-01-01T07:00:00Z --end 2026-01-01T15:00:00Z --persist
 """
 from __future__ import annotations
 
@@ -42,9 +42,6 @@ from snore.analyze import (  # noqa: E402
     parse_dt,
 )
 
-PT_LABEL = 'America/Los_Angeles'
-
-
 def get_json(url: str):
     with urllib.request.urlopen(url, timeout=60) as resp:
         return json.loads(resp.read().decode())
@@ -58,12 +55,17 @@ def fetch_sleep_records(base: str) -> list:
 
 
 def fmt_local(ts: float) -> str:
-    try:
-        from zoneinfo import ZoneInfo
-        dt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZoneInfo(PT_LABEL))
-        return dt.strftime('%Y-%m-%d %H:%M %Z')
-    except Exception:
-        return datetime.fromtimestamp(ts, tz=timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+    dt = datetime.fromtimestamp(ts, tz=timezone.utc)
+    zone_name = os.environ.get('FREE_SLEEP_TZ')
+    if zone_name:
+        try:
+            from zoneinfo import ZoneInfo
+            dt = dt.astimezone(ZoneInfo(zone_name))
+        except Exception:
+            dt = dt.astimezone()
+    else:
+        dt = dt.astimezone()
+    return dt.strftime('%Y-%m-%d %H:%M %Z')
 
 
 def print_summary(result: dict) -> None:

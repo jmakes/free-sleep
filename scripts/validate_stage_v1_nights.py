@@ -2,7 +2,7 @@
 """Validate stage_v1 (jmakes.13) against Pod sleep nights.
 
 Usage:
-  python3 scripts/validate_stage_v1_nights.py --pod 192.168.1.50:3000 --nights 162,163
+  python3 scripts/validate_stage_v1_nights.py --pod 192.168.1.50:3000 --nights 1,2
 
 Prints baseline HR, onset end (local), awake%, and hourly stage counts.
 Passes tz-aware ISO bed/vitals strings through to stage_v1 (UTC-normalized inside).
@@ -25,7 +25,11 @@ sys.path.insert(0, str(ROOT))
 
 from biometrics.sleep_detection.stage_v1 import compute_stage_v1  # noqa: E402
 
-PT = ZoneInfo('America/Los_Angeles')
+
+def display_zone(name: str | None):
+    if name:
+        return ZoneInfo(name)
+    return datetime.now().astimezone().tzinfo
 
 
 def get_json(url: str):
@@ -71,7 +75,7 @@ def fetch_series(base: str, path: str, side: str, start: datetime, end: datetime
     return data if isinstance(data, list) else []
 
 
-def hourly_counts(epochs, tz=PT):
+def hourly_counts(epochs, tz):
     buckets = {}
     for ep in epochs:
         start = parse_dt(ep['start'])
@@ -83,7 +87,7 @@ def hourly_counts(epochs, tz=PT):
     return buckets
 
 
-def summarize_night(base: str, night_id: int, side: str | None = None):
+def summarize_night(base: str, night_id: int, side: str | None, tz):
     sleep = get_json(f'{base}/api/metrics/sleep')
     records = sleep if isinstance(sleep, list) else sleep.get('sleepRecords') or sleep.get('records') or sleep.get('data') or []
     rec = None
@@ -132,19 +136,20 @@ def summarize_night(base: str, night_id: int, side: str | None = None):
     onset_idx = int(result.get('onset_end_index', 0))
     if onset_idx < len(result['epochs']):
         onset_dt = parse_dt(result['epochs'][onset_idx]['start'])
-        onset_local = onset_dt.astimezone(PT).strftime('%Y-%m-%d %H:%M %Z') if onset_dt else 'n/a'
+        onset_local = onset_dt.astimezone(tz).strftime('%Y-%m-%d %H:%M %Z') if onset_dt else 'n/a'
     else:
         onset_local = 'never (whole night onset)'
 
     print('=' * 72)
     print(f'Night {night_id} side={side}')
-    print(f'  bed {entered.astimezone(PT).strftime("%Y-%m-%d %H:%M %Z")} -> {left.astimezone(PT).strftime("%Y-%m-%d %H:%M %Z")}')
+    print(f'  bed {entered.astimezone(tz).strftime("%Y-%m-%d %H:%M %Z")} -> {left.astimezone(tz).strftime("%Y-%m-%d %H:%M %Z")}')
     print(f'  baseline_hr={result.get("baseline_hr"):.2f}  baseline_br={result.get("baseline_br"):.2f}')
     print(f'  onset_end_index={onset_idx}  onset_end_local={onset_local}')
     print(f'  awake%={result["percent"]["awake"]}  light%={result["percent"]["light"]}  deep%={result["percent"]["deep"]}  rem%={result["percent"]["rem"]}')
     print(f'  minutes={ {k: round(v,1) for k,v in result["minutes"].items()} }')
-    print('  hourly epoch counts (local PT):')
-    for hour, counts in sorted(hourly_counts(result['epochs']).items()):
+    zone_label = getattr(tz, 'key', None) or 'local'
+    print(f'  hourly epoch counts ({zone_label}):')
+    for hour, counts in sorted(hourly_counts(result['epochs'], tz).items()):
         parts = ' '.join(f'{st}={counts[st]}' for st in ('awake', 'light', 'deep', 'rem') if counts[st])
         print(f'    {hour}  {parts}')
     return result
@@ -152,15 +157,17 @@ def summarize_night(base: str, night_id: int, side: str | None = None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--pod', default='192.168.1.50:3000')
-    ap.add_argument('--nights', default='162,163')
+    ap.add_argument('--pod', required=True, help='Pod base URL or host:port, for example 192.168.1.50:3000')
+    ap.add_argument('--nights', required=True, help='Comma-separated sleep record ids')
     ap.add_argument('--side', default=None, help='Override side (default: record side)')
+    ap.add_argument('--tz', default=None, help='IANA timezone for printed times (default: this machine)')
     args = ap.parse_args()
     base = args.pod if args.pod.startswith('http') else f'http://{args.pod}'
     nights = [int(x.strip()) for x in args.nights.split(',') if x.strip()]
+    tz = display_zone(args.tz)
     print(f'Pod {base}  nights={nights}  stage_v1 jmakes.13 adaptive baseline + onset flicker')
     for nid in nights:
-        summarize_night(base, nid, args.side)
+        summarize_night(base, nid, args.side, tz)
 
 
 if __name__ == '__main__':

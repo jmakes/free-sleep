@@ -24,7 +24,9 @@ from datetime import datetime, timezone, timedelta
 
 
 sys.path.append(os.getcwd())
-FOLDER_PATH = '/Users/ds/main/8sleep_biometrics/data/people/david/raw/loaded/2025-01-10/'
+FOLDER_PATH = os.environ.get('RAW_DATA_FOLDER') or os.path.abspath(
+    os.path.join(os.path.dirname(__file__), '..', '..', 'server', 'free-sleep-data')
+)
 if platform.system().lower() == 'linux':
     FOLDER_PATH = '/persistent/'
     sys.path.append('/home/dac/free-sleep/biometrics/')
@@ -218,9 +220,8 @@ if __name__ == "__main__":
         if logger.env == 'prod':
             args = _parse_args()
         else:
-            # DEBUGGING
+            # Local debug window. Point RAW_DATA_FOLDER at a directory of .RAW files.
             date = '2025-01-20'
-            FOLDER_PATH = f'/Users/ds/main/8sleep_biometrics/data/people/david/raw/loaded/{date}/'
             args = Namespace(
                 side="right",
                 start_time=datetime.strptime(f'{date} 07:00:00', '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc),

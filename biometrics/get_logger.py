@@ -106,7 +106,10 @@ def _build_logger(logger: BaseLogger, name: LoggerName):
         logger.folder_path = '/persistent/free-sleep-data/'
     else:
         logger.env = 'local'
-        logger.folder_path = '/Users/ds/free-sleep/server/free-sleep-data/'
+        repo_data = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), '..', 'server', 'free-sleep-data')
+        )
+        logger.folder_path = repo_data + os.sep
 
     log_level = _get_log_level()
     logger.setLevel(log_level)
