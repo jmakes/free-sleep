@@ -4,5 +4,5 @@
   "githubOwner": "jmakes",
   "githubRepo": "free-sleep",
   "updateCheckUrl": "https://raw.githubusercontent.com/jmakes/free-sleep/main/server/src/serverInfo.json",
-  "commit": "6f78533ae28f5453ec82e50b3bee24e645462c13"
+  "commit": "a66480df28a6f25d9353552a649300998bc579a6"
 }
